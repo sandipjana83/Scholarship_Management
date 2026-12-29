@@ -1,0 +1,105 @@
+services:
+  - type: web
+    name: tribal-scholarship-api
+    runtime: docker
+    rootDir: scholarship_backend
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/v1/schemes/
+    envVars:
+      - key: CONTAINER_ROLE
+        value: web
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings_prod
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tribal-scholarship-db
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: redis
+          name: tribal-scholarship-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: redis
+          name: tribal-scholarship-redis
+          property: connectionString
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: USE_S3_STORAGE
+        value: "True"
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        value: ap-south-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: worker
+    name: tribal-scholarship-ocr-worker
+    runtime: docker
+    rootDir: scholarship_backend
+    dockerfilePath: ./Dockerfile
+    plan: standard
+    envVars:
+      - key: CONTAINER_ROLE
+        value: worker
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings_prod
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        fromService:
+          type: web
+          name: tribal-scholarship-api
+          envVarKey: DJANGO_SECRET_KEY
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tribal-scholarship-db
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: redis
+          name: tribal-scholarship-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: redis
+          name: tribal-scholarship-redis
+          property: connectionString
+      - key: USE_S3_STORAGE
+        value: "True"
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        value: ap-south-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+  - type: redis
+    name: tribal-scholarship-redis
+    plan: starter
+    ipAllowList: []
+
+databases:
+  - name: tribal-scholarship-db
+    databaseName: scholarship_db
+    user: scholarship_user
+    plan: starter

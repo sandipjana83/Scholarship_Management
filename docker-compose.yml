@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-scholarship_db}
+      POSTGRES_USER: ${POSTGRES_USER:-scholarship_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replace-me-locally}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scholarship_user} -d ${POSTGRES_DB:-scholarship_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./scholarship_backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./scholarship_backend/.env
+    environment:
+      CONTAINER_ROLE: web
+      DJANGO_SETTINGS_MODULE: config.settings_prod
+      DATABASE_URL: postgresql://${POSTGRES_USER:-scholarship_user}:${POSTGRES_PASSWORD:-replace-me-locally}@postgres:5432/${POSTGRES_DB:-scholarship_db}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    ports:
+      - "8000:8000"
+    volumes:
+      - private_media:/app/private_media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: ./scholarship_backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./scholarship_backend/.env
+    environment:
+      CONTAINER_ROLE: worker
+      DJANGO_SETTINGS_MODULE: config.settings_prod
+      DATABASE_URL: postgresql://${POSTGRES_USER:-scholarship_user}:${POSTGRES_PASSWORD:-replace-me-locally}@postgres:5432/${POSTGRES_DB:-scholarship_db}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - private_media:/app/private_media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./scholarship-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  private_media:

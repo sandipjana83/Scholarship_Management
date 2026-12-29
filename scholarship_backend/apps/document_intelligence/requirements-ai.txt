@@ -1,0 +1,10 @@
+# Core Document Intelligence Dependencies (Lightweight, Windows & Render Friendly)
+PyMuPDF>=1.24.0
+opencv-python-headless>=4.10.0
+numpy>=1.26.0
+Pillow>=10.4.0
+pytesseract>=0.3.13
+
+# Optional: Higher-accuracy deep learning OCR (uncomment when deploying on >=2 GB RAM)
+# paddlepaddle>=2.6.1
+# paddleocr>=2.8.1

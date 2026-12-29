@@ -1,0 +1,16 @@
+# Include base requirements first:
+# -r requirements.txt
+
+gunicorn==23.0.0
+whitenoise==6.8.2
+dj-database-url==2.3.0
+psycopg[binary]==3.2.4
+celery==5.4.0
+redis==5.2.1
+django-storages[s3]==1.14.4
+boto3==1.36.0
+sentry-sdk[django,celery]==2.20.0
+
+# Optional: Uncomment for PaddleOCR worker image (requires ~1.5 GB RAM)
+# paddlepaddle==2.6.2
+# paddleocr==2.9.1
